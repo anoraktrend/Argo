@@ -31,7 +31,7 @@ jobs:
 
       - name: Create self-extracting release archive
         run: |
-          ./ccompress compress.c Makefile README.md -o Argo.c
+          ./ccompress compress.c template.c banned.h Makefile README.md LICENSE RELEASE_NOTES.md tools/decoder.c tools/mktemplate.py -o Argo.c
           echo "=== Release archive contents ==="
           head -5 Argo.c
 
@@ -40,9 +40,11 @@ jobs:
           mkdir -p roundtrip
           cp Argo.c roundtrip/
           (cd roundtrip && cc -o verify Argo.c && ./verify)
-          diff -q compress.c roundtrip/compress.c
-          diff -q Makefile roundtrip/Makefile
-          diff -q README.md roundtrip/README.md
+          for f in compress.c template.c banned.h Makefile README.md LICENSE RELEASE_NOTES.md decoder.c mktemplate.py; do
+            src=$f
+            case $f in decoder.c|mktemplate.py) src=tools/$f ;; esac
+            diff -q "$src" "roundtrip/$f"
+          done
           rm -rf roundtrip
           echo "Round-trip OK"
 
@@ -73,7 +75,7 @@ jobs:
           echo "cc -Os -ffast-math -march=native -lpthread Argo.c -o extract && ./extract" >> release-notes.md
           echo '```' >> release-notes.md
           echo "" >> release-notes.md
-          echo "Produces: compress.c, Makefile, README.md" >> release-notes.md
+          echo "Produces: compress.c, template.c, banned.h, Makefile, README.md, LICENSE, RELEASE_NOTES.md, decoder.c, mktemplate.py" >> release-notes.md
           gh release upload "${{ steps.tag.outputs.name }}" Argo.c --clobber \
             --repo "${{ github.repository }}" || {
             gh release create "${{ steps.tag.outputs.name }}" Argo.c \
