@@ -26,8 +26,8 @@ jobs:
 
       - name: Build ccompress
         run: |
-          std=c23; cc -std=$std -E -x c /dev/null -o /dev/null 2>/dev/null || std=c2x
-          cc -Wall -Wextra -pedantic -std=$std -O2 -D_POSIX_C_SOURCE=200809L -lpthread -o ccompress compress.c
+          std=c23; clang -std=$std -E -x c /dev/null -o /dev/null 2>/dev/null || std=c2x
+          clang -Wall -Wextra -pedantic -std=$std -O2 -Wno-overlength-strings -D_POSIX_C_SOURCE=200809L -lpthread -o ccompress compress.c template.c
 
       - name: Create self-extracting release archive
         run: |
@@ -37,16 +37,14 @@ jobs:
 
       - name: Verify round-trip
         run: |
-          cc -o verify Argo.c
-          ./verify
-          diff compress.c compress.c
-          diff Makefile Makefile
-          diff README.md README.md
-          rm -f verify compress.c Makefile README.md
+          mkdir -p roundtrip
+          cp Argo.c roundtrip/
+          (cd roundtrip && cc -o verify Argo.c && ./verify)
+          diff -q compress.c roundtrip/compress.c
+          diff -q Makefile roundtrip/Makefile
+          diff -q README.md roundtrip/README.md
+          rm -rf roundtrip
           echo "Round-trip OK"
-
-      - name: Restore source for release artifact clarity
-        run: git checkout .
 
       - name: Upload release asset
         env:
@@ -59,7 +57,7 @@ jobs:
           echo "## Changes" >> release-notes.md
           echo "" >> release-notes.md
           echo "- LZMA2 compression with range-coded entropy coding and 11-bit probability models" >> release-notes.md
-          echo "- Multithreaded chunked encoding via C11 threads" >> release-notes.md
+          echo "- Multithreaded chunked encoding via POSIX threads" >> release-notes.md
           echo "- Multithreaded file extraction in the generated archive" >> release-notes.md
           echo "- Legacy LZ77/LZ78 fallback for incompressible data" >> release-notes.md
           echo "" >> release-notes.md
