@@ -7,11 +7,13 @@ set -e
 CC="${CC:-cc}"
 PASS=0 FAIL=0
 
-# --- Selftest: internal consistency check via -DSELFTEST ---
+# --- Selftest: build ccompress exactly as the Makefile does ---
 printf "[selftest] "
-$CC -Wall -Wextra -pedantic -std=c99 -O2 \
-   -D_POSIX_C_SOURCE=200809L -DSELFTEST -o /tmp/cc_selftest compress.c 2>/dev/null
-if /tmp/cc_selftest test/input/compress.c -o /tmp/cc_selftest_out.c 2>/dev/null; then
+$CC -Wall -Wextra -pedantic -std=c23 -O2 -Wno-overlength-strings \
+   -D_POSIX_C_SOURCE=200809L -include banned.h \
+   -o /tmp/cc_selftest compress.c template.c -lpthread 2>/dev/null
+if /tmp/cc_selftest test/input/compress.c -o /tmp/cc_selftest_out.c >/dev/null 2>&1 && \
+   /tmp/cc_selftest --version >/dev/null 2>&1; then
     echo "OK"; PASS=$((PASS+1))
 else
     echo "FAIL"; FAIL=$((FAIL+1))
@@ -26,15 +28,14 @@ for f in test/input/*; do
 
     ./ccompress "$f" -o "test/work/$name.c" 2>/dev/null
 
-    if ! $CC -o "test/work/${name}_extract" "test/work/$name.c" 2>/dev/null; then
+    if ! $CC -include banned.h -o "test/work/${name}_extract" "test/work/$name.c" -lpthread 2>/dev/null; then
         echo "FAIL (compile)"; FAIL=$((FAIL+1)); continue
     fi
 
-    mkdir -p "test/work/test/input"
     (cd test/work && ./"${name}_extract" > /dev/null 2>&1)
 
-    if [ -f "test/work/test/input/$name" ] && diff -q "$f" "test/work/test/input/$name" >/dev/null 2>&1; then
-        extracted=$(wc -c < "test/work/test/input/$name")
+    if [ -f "test/work/$name" ] && diff -q "$f" "test/work/$name" >/dev/null 2>&1; then
+        extracted=$(wc -c < "test/work/$name")
         printf "OK  %d -> %d\n" "$orig" "$extracted"
         PASS=$((PASS+1))
     else
@@ -50,7 +51,7 @@ printf "[Argo.c self-extract] "
 rm -rf test/work_argo
 mkdir -p test/work_argo
 ./ccompress compress.c Makefile README.md -o test/work_argo/Argo.c
-$CC -o test/work_argo/extract test/work_argo/Argo.c
+$CC -include banned.h -o test/work_argo/extract test/work_argo/Argo.c -lpthread
 (cd test/work_argo && ./extract > /dev/null 2>&1)
 if diff -q compress.c test/work_argo/compress.c && \
    diff -q Makefile test/work_argo/Makefile && \

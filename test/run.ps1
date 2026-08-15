@@ -9,7 +9,7 @@ $PASS = 0; $FAIL = 0
 
 # --- Selftest: internal consistency check via /DSELFTEST ---
 Write-Host "[selftest] " -NoNewline
-& $CC $CFLAGS /DSELFTEST compress.c /Fetest_selftest 2>$null
+& $CC $CFLAGS /FI banned.h compress.c template.c /W2 /Fetest_selftest 2>$null
 if ($LASTEXITCODE -eq 0) {
     & .\test_selftest test/input/compress.c -o test_selftest_out.c 2>$null
     if ($LASTEXITCODE -eq 0) { Write-Host "OK"; $PASS++ }
@@ -33,10 +33,9 @@ foreach ($f in Get-ChildItem test/input) {
         Write-Host "  [dbg N array: $($match.Groups[1].Value)]"
     }
 
-    & $CC $CFLAGS "test/work/$name.c" "/Fetest/work/${name}_extract.exe" 2>$null
+    & $CC $CFLAGS /FI banned.h "test/work/$name.c" "/Fetest/work/${name}_extract.exe" 2>$null
     if ($LASTEXITCODE -ne 0) { Write-Host "FAIL (compile)"; $FAIL++; continue }
 
-    New-Item -ItemType Directory -Force -Path "test/work/test/input" | Out-Null
     Push-Location test/work
     $out = & .\${name}_extract.exe 2>&1
     $exitCode = $LASTEXITCODE
@@ -44,12 +43,12 @@ foreach ($f in Get-ChildItem test/input) {
     Write-Host "  [dbg extract out: $out]"
     Pop-Location
 
-    $extracted = "test/work/test/input/$name"
+    $extracted = "test/work/$name"
     Write-Host "  [dbg checking $extracted]"
     Write-Host "  [dbg exists: $(Test-Path $extracted)]"
     # Check if file was created in wrong location
-    $wrong = "test/work/$name"
-    Write-Host "  [dbg wrong loc exists: $(Test-Path $wrong)]"
+    $wrong = "test/work/test/input/$name"
+    Write-Host "  [dbg old loc exists: $(Test-Path $wrong)]"
     if (Test-Path $extracted) {
         $size = (Get-Item $extracted).Length
         git diff --exit-code --no-index --ignore-cr-at-eol "test/input/$name" $extracted 2>$null
@@ -67,7 +66,7 @@ New-Item -ItemType Directory -Force -Path test/work_argo | Out-Null
 & .\ccompress compress.c Makefile README.md -o test/work_argo/Argo.c 2>$null
 if ($LASTEXITCODE -ne 0) { Write-Host "FAIL (compress)"; $FAIL++; exit 1 }
 
-& $CC $CFLAGS test/work_argo/Argo.c "/Fetest/work_argo/extract" 2>$null
+& $CC $CFLAGS /FI banned.h test/work_argo/Argo.c "/Fetest/work_argo/extract" 2>$null
 if ($LASTEXITCODE -ne 0) { Write-Host "FAIL (compile)"; $FAIL++; exit 1 }
 
 Push-Location test/work_argo

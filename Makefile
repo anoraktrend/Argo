@@ -5,20 +5,24 @@
 
 CC = cc
 STD := $(shell $(CC) -std=c23 -E -x c /dev/null -o /dev/null 2>/dev/null && echo c23 || echo c2x)
-CFLAGS = -Wall -Wextra -pedantic -std=$(STD)  -Os -ffast-math -march=native -lpthread -D_POSIX_C_SOURCE=200809L
-LDFLAGS =
+CFLAGS = -Wall -Wextra -pedantic -std=$(STD)  -Os -ffast-math -march=native -D_POSIX_C_SOURCE=200809L
+LDFLAGS = -lpthread
 
 TARGET = ccompress
 
-.PHONY: all clean test
+LINT = flawfinder
+LINT_FAIL_LEVEL ?= 3
+
+.PHONY: all clean test lint
 
 all: $(TARGET)
 
-$(TARGET): compress.c
-	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+$(TARGET): compress.c template.c
+	$(CC) -c template.c -o template.o -Wno-overlength-strings -include banned.h $(CFLAGS)
+	$(CC) $(CFLAGS) -o $@ compress.c -include banned.h template.o $(LDFLAGS)
 
 clean:
-	rm -f $(TARGET) test_extract test.*.c
+	rm -f $(TARGET) template.o test_extract test.*.c
 
 test: $(TARGET)
 	@echo "Testing ccompress..."
@@ -29,3 +33,11 @@ test: $(TARGET)
 	./test_extract
 	@rm -f test_input.c test_output.c test_extract
 	@echo "Test passed!"
+
+lint:
+	@report=$$($(LINT) compress.c 2>&1); \
+	echo "$$report"; \
+	if echo "$$report" | grep -qE "Hits@level\+ = .*\[$(LINT_FAIL_LEVEL)\+\] *[1-9]"; then \
+		echo "Lint failed: flawfinder found issues at level $(LINT_FAIL_LEVEL)+"; \
+		exit 1; \
+	fi
