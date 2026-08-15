@@ -10,7 +10,7 @@ jobs:
       - name: Build ccompress
         run: |
           std=c23; cc -std=$std -E -x c /dev/null -o /dev/null 2>/dev/null || std=c2x
-          cc -Wall -Wextra -pedantic -std=$std -O2 -D_POSIX_C_SOURCE=200809L -lpthread -o ccompress compress.c
+          cc -Wall -Wextra -pedantic -std=$std -O2 -D_POSIX_C_SOURCE=200809L -Wno-overlength-strings -lpthread -o ccompress compress.c template.c
       - name: Run tests
         run: |
           make test
@@ -25,7 +25,7 @@ jobs:
       - name: Build and test
         run: |
           std=c23; cc -std=$std -E -x c /dev/null -o /dev/null 2>/dev/null || std=c2x
-          cc -Wall -Wextra -pedantic -std=$std -O2 -D_POSIX_C_SOURCE=200809L -lpthread -o ccompress compress.c
+          cc -Wall -Wextra -pedantic -std=$std -O2 -D_POSIX_C_SOURCE=200809L -Wno-overlength-strings -lpthread -o ccompress compress.c template.c
           make test
           ./test/run.sh
 
@@ -36,7 +36,7 @@ jobs:
       - name: Build and test
         run: |
           std=c23; cc -std=$std -E -x c /dev/null -o /dev/null 2>/dev/null || std=c2x
-          cc -Wall -Wextra -pedantic -std=$std -O2 -D_POSIX_C_SOURCE=200809L -lpthread -o ccompress compress.c
+          cc -Wall -Wextra -pedantic -std=$std -O2 -D_POSIX_C_SOURCE=200809L -Wno-overlength-strings -lpthread -o ccompress compress.c template.c
           make test
           ./test/run.sh
 
@@ -52,7 +52,7 @@ jobs:
             pkgman install -y cmd:gcc cmd:make
           run: |
             std=c23; cc -std=$std -E -x c /dev/null -o /dev/null 2>/dev/null || std=c2x
-            cc -Wall -Wextra -pedantic -std=$std -O2 -D_POSIX_C_SOURCE=200809L -lpthread -o ccompress compress.c
+            cc -Wall -Wextra -pedantic -std=$std -O2 -D_POSIX_C_SOURCE=200809L -Wno-overlength-strings -lpthread -o ccompress compress.c template.c
             make test
             ./test/run.sh
 
@@ -71,7 +71,7 @@ jobs:
       - name: Build and test
         run: |
           std=c23; gcc -std=$std -E -x c /dev/null -o /dev/null 2>/dev/null || std=c2x
-          gcc -Wall -Wextra -pedantic -std=$std -O2 -D_POSIX_C_SOURCE=200809L -lpthread -o ccompress compress.c
+          gcc -Wall -Wextra -pedantic -std=$std -O2 -D_POSIX_C_SOURCE=200809L -Wno-overlength-strings -lpthread -o ccompress compress.c template.c
           make test
           ./test/run.sh
 
