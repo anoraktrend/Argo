@@ -49,12 +49,12 @@ jobs:
         with:
           usesh: true
           prepare: |
-            pkgman install -y cmd:clang cmd:make
+            pkgman install -y cmd:gcc cmd:make
           run: |
-            std=c23; clang -std=$std -E -x c /dev/null -o /dev/null 2>/dev/null || std=c2x
-            clang -Wall -Wextra -pedantic -std=$std -O2 -D_POSIX_C_SOURCE=200809L -Wno-overlength-strings -lpthread -o ccompress compress.c template.c
+            std=c23; cc -std=$std -E -x c /dev/null -o /dev/null 2>/dev/null || std=c2x
+            cc -Wall -Wextra -pedantic -std=$std -O2 -D_POSIX_C_SOURCE=200809L -Wno-overlength-strings -lpthread -o ccompress compress.c template.c
             make test
-            CC=clang ./test/run.sh
+            ./test/run.sh
 
   mingw:
     runs-on: windows-latest
