@@ -53,7 +53,7 @@ jobs:
           run: |
             std=c23; cc -std=$std -E -x c /dev/null -o /dev/null 2>/dev/null || std=c2x
             cc -Wall -Wextra -pedantic -std=$std -O2 -D_POSIX_C_SOURCE=200809L -Wno-overlength-strings -lpthread -o ccompress compress.c template.c
-            make test
+            make CC=cc test
             ./test/run.sh
 
   mingw:
