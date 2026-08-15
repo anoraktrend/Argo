@@ -15,8 +15,12 @@ LINT_FAIL_LEVEL ?= 3
 
 ifeq ($(CC),cl)
 NO_OL =
+OBJOUT = /Fo
+LINKOUT = /Fe
 else
 NO_OL = -Wno-overlength-strings
+OBJOUT = -o
+LINKOUT = -o
 endif
 
 .PHONY: all clean test lint
@@ -24,8 +28,8 @@ endif
 all: $(TARGET)
 
 $(TARGET): compress.c template.c
-	$(CC) -c template.c -o template.o $(NO_OL) $(CFLAGS)
-	$(CC) $(CFLAGS) -o $@ compress.c template.o $(LDFLAGS)
+	$(CC) -c template.c $(OBJOUT)template.o $(NO_OL) $(CFLAGS)
+	$(CC) $(CFLAGS) $(LINKOUT)$@ compress.c template.o $(LDFLAGS)
 
 clean:
 	rm -f $(TARGET) template.o test_extract test.*.c

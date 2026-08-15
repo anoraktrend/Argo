@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Install deps
-        run: apk add --no-cache clang musl-dev make
+        run: apk add --no-cache clang lld binutils musl-dev make
       - name: Build and test
         run: |
           std=c23; clang -std=$std -E -x c /dev/null -o /dev/null 2>/dev/null || std=c2x
