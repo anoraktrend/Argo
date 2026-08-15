@@ -43,7 +43,7 @@ foreach ($f in Get-ChildItem test/input) {
     Write-Host "  [dbg extract out: $out]"
     Pop-Location
 
-    $extracted = "test/work/$f"
+    $extracted = "test/work/test/input/$name"
     Write-Host "  [dbg checking $extracted]"
     Write-Host "  [dbg exists: $(Test-Path $extracted)]"
     if (Test-Path $extracted) {

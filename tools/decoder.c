@@ -266,7 +266,7 @@ typedef struct{unsigned char*d;size_t a;size_t z;}EJ;
 static void *xt(void*p){EJ*j=p;size_t i;
 size_t o=0;for(i=0;i<j->a;i++)o+=S[i];
 for(i=j->a;i<j->z;i++){
-char*fp=fixpath(N[i]);mkpath(fp);FILE*f=fopen(fp,"wb");free(fp);if(!f)return NULL;
+char*fp=fixpath(N[i]);FILE*f=fopen(fp,"wb");free(fp);if(!f)return NULL;
 fwrite(j->d+o,1,S[i],f);fclose(f);puts(N[i]);o+=S[i];}return NULL;}
 int main(void){
 size_t i,ts=0;
