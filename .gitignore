@@ -5,5 +5,8 @@ test_extract
 *.o
 tmp/
 test/work/
+test/work_multi/
+test/work_multi2/
+test/work_multi3/
 test/output/
 Self.c
