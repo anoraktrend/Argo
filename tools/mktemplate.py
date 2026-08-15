@@ -11,6 +11,9 @@
 # characters in a string literal) so it compiles on any conforming
 # compiler. The header comment must never contain the markers verbatim,
 # since ccompress substitutes the first occurrence of each marker.
+# The banned.h audit include is stripped from the payload so generated
+# archives remain self-contained; the decoder source itself is audited
+# against banned.h in the repository and by the test suite.
 
 import sys
 
@@ -55,6 +58,8 @@ def main():
     for mk in ('%%D%%', '%%N%%', '%%S%%', '%%C%%', '%%F%%'):
         if dec.count(mk) != 1:
             sys.exit('decoder must contain exactly one %r marker' % mk)
+    dec = '\n'.join(l for l in dec.splitlines()
+                    if l != '#include "banned.h"') + '\n'
     body = esc(dec)
     lit = '"\n"'.join(chunk(body))
     header = (

@@ -70,6 +70,8 @@ static int hw_threads(void) {
 #include <emmintrin.h>
 #endif
 
+#include "banned.h"
+
 #define MINM 3
 #define MAXM 273
 #define MXF 64
@@ -818,7 +820,8 @@ static int gen(const char *path, const char **fn, size_t *fl,
 #define MARK(mk) \
     do { p = strstr(t, mk); \
          if (!p) goto werr; \
-         if (fwrite(t, 1, (size_t)(p - t), o) != (size_t)(p - t)) goto werr; t = p + 5; } while (0)
+         if (fwrite(t, 1, (size_t)(p - t), o) != (size_t)(p - t)) { goto werr; } \
+         t = p + 5; } while (0)
     MARK("%%D%%"); b85e_arr(o, cd, cs[0]);
     MARK("%%N%%"); for (int i = 0; i < nf; i++) { esc(o, fn[i], fl[i]); fputc(',', o); }
     MARK("%%S%%"); for (int i = 0; i < nf; i++) { putu(o, os[i]); fputc(',', o); }

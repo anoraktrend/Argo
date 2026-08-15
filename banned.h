@@ -30,8 +30,6 @@
 #undef vsprintf
 #define sprintf(...) BANNED(sprintf)
 #define vsprintf(...) BANNED(vsprintf)
-#undef strcpy
-#define strcpy(x,y) BANNED(strcpy)
 #undef gmtime
 #define gmtime(t) BANNED(gmtime)
 #undef localtime

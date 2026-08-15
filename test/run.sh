@@ -9,8 +9,9 @@ PASS=0 FAIL=0
 
 # --- Selftest: build ccompress exactly as the Makefile does ---
 printf "[selftest] "
-$CC -Wall -Wextra -pedantic -std=c23 -O2 -Wno-overlength-strings \
-   -D_POSIX_C_SOURCE=200809L -include banned.h \
+std=c23; $CC -std=$std -E -x c /dev/null -o /dev/null 2>/dev/null || std=c2x
+$CC -Wall -Wextra -pedantic -std=$std -O2 -Wno-overlength-strings \
+   -D_POSIX_C_SOURCE=200809L \
    -o /tmp/cc_selftest compress.c template.c -lpthread 2>/dev/null
 if /tmp/cc_selftest test/input/compress.c -o /tmp/cc_selftest_out.c >/dev/null 2>&1 && \
    /tmp/cc_selftest --version >/dev/null 2>&1; then
@@ -28,7 +29,13 @@ for f in test/input/*; do
 
     ./ccompress "$f" -o "test/work/$name.c" 2>/dev/null
 
-    if ! $CC -include banned.h -o "test/work/${name}_extract" "test/work/$name.c" -lpthread 2>/dev/null; then
+    awk '{if($0=="#define M 3")print "#include \"banned.h\"";print}' \
+        "test/work/$name.c" > "test/work/${name}_audit.c"
+    if ! $CC -I. -fsyntax-only "test/work/${name}_audit.c" 2>/dev/null; then
+        echo "FAIL (banned.h audit)"; FAIL=$((FAIL+1)); continue
+    fi
+
+    if ! $CC -o "test/work/${name}_extract" "test/work/$name.c" -lpthread 2>/dev/null; then
         echo "FAIL (compile)"; FAIL=$((FAIL+1)); continue
     fi
 
@@ -51,7 +58,7 @@ printf "[Argo.c self-extract] "
 rm -rf test/work_argo
 mkdir -p test/work_argo
 ./ccompress compress.c Makefile README.md -o test/work_argo/Argo.c
-$CC -include banned.h -o test/work_argo/extract test/work_argo/Argo.c -lpthread
+$CC -o test/work_argo/extract test/work_argo/Argo.c -lpthread
 (cd test/work_argo && ./extract > /dev/null 2>&1)
 if diff -q compress.c test/work_argo/compress.c && \
    diff -q Makefile test/work_argo/Makefile && \

@@ -28,6 +28,7 @@ WaitForSingleObject(t,INFINITE);CloseHandle(t);return 0;}
 #define MKDIR(p) mkdir(p,0777)
 #endif
 #endif
+#include "banned.h"
 #define M 3
 static const unsigned char D[]={%%D%%};
 static const char*N[]={%%N%%};

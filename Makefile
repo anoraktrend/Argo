@@ -3,7 +3,7 @@
 # Copyright (c) 2026 Lucy Ada Randall
 # See LICENSE file for full MIT license text.
 
-CC = cc
+CC = clang
 STD := $(shell $(CC) -std=c23 -E -x c /dev/null -o /dev/null 2>/dev/null && echo c23 || echo c2x)
 CFLAGS = -Wall -Wextra -pedantic -std=$(STD)  -Os -ffast-math -march=native -D_POSIX_C_SOURCE=200809L
 LDFLAGS = -lpthread
@@ -13,13 +13,19 @@ TARGET = ccompress
 LINT = flawfinder
 LINT_FAIL_LEVEL ?= 3
 
+ifeq ($(CC),cl)
+NO_OL =
+else
+NO_OL = -Wno-overlength-strings
+endif
+
 .PHONY: all clean test lint
 
 all: $(TARGET)
 
 $(TARGET): compress.c template.c
-	$(CC) -c template.c -o template.o -Wno-overlength-strings -include banned.h $(CFLAGS)
-	$(CC) $(CFLAGS) -o $@ compress.c -include banned.h template.o $(LDFLAGS)
+	$(CC) -c template.c -o template.o $(NO_OL) $(CFLAGS)
+	$(CC) $(CFLAGS) -o $@ compress.c template.o $(LDFLAGS)
 
 clean:
 	rm -f $(TARGET) template.o test_extract test.*.c

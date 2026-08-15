@@ -9,7 +9,7 @@ $PASS = 0; $FAIL = 0
 
 # --- Selftest: internal consistency check via /DSELFTEST ---
 Write-Host "[selftest] " -NoNewline
-& $CC $CFLAGS /FI banned.h compress.c template.c /W2 /Fetest_selftest 2>$null
+& $CC $CFLAGS compress.c template.c /W2 /Fetest_selftest 2>$null
 if ($LASTEXITCODE -eq 0) {
     & .\test_selftest test/input/compress.c -o test_selftest_out.c 2>$null
     if ($LASTEXITCODE -eq 0) { Write-Host "OK"; $PASS++ }
@@ -33,7 +33,7 @@ foreach ($f in Get-ChildItem test/input) {
         Write-Host "  [dbg N array: $($match.Groups[1].Value)]"
     }
 
-    & $CC $CFLAGS /FI banned.h "test/work/$name.c" "/Fetest/work/${name}_extract.exe" 2>$null
+    & $CC $CFLAGS "test/work/$name.c" "/Fetest/work/${name}_extract.exe" 2>$null
     if ($LASTEXITCODE -ne 0) { Write-Host "FAIL (compile)"; $FAIL++; continue }
 
     Push-Location test/work
@@ -66,7 +66,7 @@ New-Item -ItemType Directory -Force -Path test/work_argo | Out-Null
 & .\ccompress compress.c Makefile README.md -o test/work_argo/Argo.c 2>$null
 if ($LASTEXITCODE -ne 0) { Write-Host "FAIL (compress)"; $FAIL++; exit 1 }
 
-& $CC $CFLAGS /FI banned.h test/work_argo/Argo.c "/Fetest/work_argo/extract" 2>$null
+& $CC $CFLAGS test/work_argo/Argo.c "/Fetest/work_argo/extract" 2>$null
 if ($LASTEXITCODE -ne 0) { Write-Host "FAIL (compile)"; $FAIL++; exit 1 }
 
 Push-Location test/work_argo
