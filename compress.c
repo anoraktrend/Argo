@@ -895,10 +895,8 @@ int main(int argc, char **argv) {
     const char *bn[MXF];
     size_t fl[MXF];
     for (int i = 0; i < ni; i++) {
-        const char *s = in[i], *b = s;
-        for (; *s; s++) if (*s == '/' || *s == '\\') b = s + 1;
-        bn[i] = b;
-        fl[i] = strlen(b);
+        bn[i] = in[i];
+        fl[i] = strlen(in[i]);
     }
     if (gen(out, bn, fl, cb.d, csz, osz, ni) != 0) { ret = 1; goto cleanup; }
     fputs(out, stdout); fputc('\n', stdout);

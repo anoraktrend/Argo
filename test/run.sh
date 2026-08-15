@@ -41,8 +41,8 @@ for f in test/input/*; do
 
     (cd test/work && ./"${name}_extract" > /dev/null 2>&1)
 
-    if [ -f "test/work/$name" ] && diff -q "$f" "test/work/$name" >/dev/null 2>&1; then
-        extracted=$(wc -c < "test/work/$name")
+    if [ -f "test/work/$f" ] && diff -q "$f" "test/work/$f" >/dev/null 2>&1; then
+        extracted=$(wc -c < "test/work/$f")
         printf "OK  %d -> %d\n" "$orig" "$extracted"
         PASS=$((PASS+1))
     else
