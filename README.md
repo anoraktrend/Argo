@@ -5,7 +5,10 @@
 Argo is a compression tool that creates **self-extracting C source archives**.
 The output is a single `.c` file that decompresses and restores the original files when compiled and run.
 
-The archive file is guaranteed to be **no larger** than the original files combined.
+The compressor always uses LZMA2 (stored chunks cover incompressible data);
+the generated archive adds a decoder stub (about 7 KB minified for a
+single-file archive and about 8.7 KB for a multi-file archive, so tiny
+inputs are dominated by the stub rather than the payload).
 
 ## Usage
 
@@ -17,11 +20,20 @@ cc -o extract Argo.c && ./extract
 The compressor (`ccompress`) reads any number of input files and produces `Argo.c`.
 The resulting C file is compiled and executed to reproduce the original files.
 
-Recommended flags for the generated archive (produces smaller binaries):
+Recommended flags for the generated archive (produces smaller binaries).
+Single-file archives do not need `-lpthread`:
 
 ```sh
-cc -Os -ffast-math -march=native -lpthread Argo.c -o extract && ./extract
+cc -std=c90 -Os -ffast-math -march=native Argo.c -o extract && ./extract
 ```
+
+Multi-file archives use POSIX threads, so add `-lpthread`:
+
+```sh
+cc -std=c90 -Os -ffast-math -march=native -lpthread Argo.c -o extract && ./extract
+```
+
+Drop `-ffast-math -march=native` on older or non-GCC/Clang compilers.
 
 On MSVC:
 
@@ -31,17 +43,17 @@ cl /O1 /fp:fast Argo.c /Fe:extract.exe
 
 ## How it works
 
-1. **LZMA2 compression** with a range-coded, probability-model entropy coder and multithreaded chunked encoding
-2. Legacy fallback: **LZ77/LZ78** match-finder for data where LZMA2 would expand
-3. **Base85 encoding** of the compressed stream using a C-string-safe alphabet (avoids `"` and `\`)
-4. The decoder (`lz` + `b8`) is embedded in the generated C file alongside a threaded file extractor
+1. **LZMA2 compression** with a range-coded, probability-model entropy coder and multithreaded chunked encoding; stored chunks cover incompressible data
+2. **Base92 encoding** of the compressed stream as a C string literal, using an alphabet that avoids `"`, `\`, and `?`
+3. The decoder (`b92` + `lz` + `lzma2_d`) is embedded in the generated C file. Single-file archives use a compact single-file decoder; multi-file archives embed a threaded file extractor
 
-The generated archive decompresses and extracts files using **POSIX threads** (pthreads) on Linux/macOS/MinGW, and single-threaded extraction on MSVC.
+Multi-file archives decompress and extract files using **POSIX threads** (pthreads) on Linux/macOS/MinGW, and a Win32 thread shim on MSVC. Single-file archives are single-threaded and do not need pthreads.
 
 ## Requirements
 
 - A C23 compiler (GCC, Clang) for the compressor
-- The generated archive compiles with any C99-or-later compiler (GCC, Clang, MSVC, MinGW) on Linux, macOS, or Windows
+- The generated archive is strict C90 (ANSI C) and compiles with any C90-or-later compiler (GCC, Clang, MSVC, MinGW) on Linux, macOS, or Windows
+- Single-file archives need no thread library; multi-file archives use pthreads (or the built-in Win32 shim on MSVC)
 
 ## Building
 

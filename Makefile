@@ -3,9 +3,20 @@
 # Copyright (c) 2026 Lucy Ada Randall
 # See LICENSE file for full MIT license text.
 
-CC = clang
+# Cosmopolitan support: ensure cosmocc from /opt/cosmocc/bin is in PATH
+ifeq ($(COSMOPOLITAN),1)
+export PATH := /opt/cosmocc/bin:$(PATH)
+CC := cosmocc
+else
+CC ?= clang
+endif
 STD := $(shell $(CC) -std=c23 -E -x c /dev/null -o /dev/null 2>/dev/null && echo c23 || echo c2x)
-CFLAGS = -Wall -Wextra -pedantic -std=$(STD)  -Os -ffast-math -march=native -D_POSIX_C_SOURCE=200809L
+CFLAGS = -Wall -Wextra -pedantic -std=$(STD)  -Os -ffast-math -D_POSIX_C_SOURCE=200809L
+ifeq ($(COSMOPOLITAN),1)
+CFLAGS += -DCOSMOPOLITAN
+else
+CFLAGS += -march=native
+endif
 LDFLAGS = -lpthread
 
 TARGET = ccompress
@@ -23,16 +34,21 @@ OBJOUT = -o
 LINKOUT = -o
 endif
 
-.PHONY: all clean test lint
+.PHONY: all clean test lint templates
 
 all: $(TARGET)
 
-$(TARGET): compress.c template.c
+$(TARGET): compress.c template.c template_single.c
 	$(CC) -c template.c $(OBJOUT)template.o $(NO_OL) $(CFLAGS)
-	$(CC) $(CFLAGS) $(LINKOUT)$@ compress.c template.o $(LDFLAGS)
+	$(CC) -c template_single.c $(OBJOUT)template_single.o $(NO_OL) $(CFLAGS)
+	$(CC) $(CFLAGS) $(LINKOUT)$@ compress.c template.o template_single.o $(LDFLAGS)
+
+templates:
+	python3 tools/mktemplate.py -o template.c tools/decoder.c tools/decoder_core.h
+	python3 tools/mktemplate.py --single -o template_single.c tools/decoder_single.c tools/decoder_core.h
 
 clean:
-	rm -f $(TARGET) template.o test_extract test.*.c
+	rm -f $(TARGET) template.o template_single.o test_extract test.*.c
 
 test: $(TARGET)
 	@echo "Testing ccompress..."

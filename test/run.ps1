@@ -9,7 +9,7 @@ $PASS = 0; $FAIL = 0
 
 # --- Selftest: internal consistency check via /DSELFTEST ---
 Write-Host "[selftest] " -NoNewline
-& $CC $CFLAGS compress.c template.c /W2 /Fetest_selftest 2>$null
+& $CC $CFLAGS compress.c template.c template_single.c /W2 /Fetest_selftest 2>$null
 if ($LASTEXITCODE -eq 0) {
     & .\test_selftest test/input/compress.c -o test_selftest_out.c 2>$null
     if ($LASTEXITCODE -eq 0) { Write-Host "OK"; $PASS++ }

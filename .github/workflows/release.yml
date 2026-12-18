@@ -27,11 +27,11 @@ jobs:
       - name: Build ccompress
         run: |
           std=c23; clang -std=$std -E -x c /dev/null -o /dev/null 2>/dev/null || std=c2x
-          clang -Wall -Wextra -pedantic -std=$std -O2 -Wno-overlength-strings -D_POSIX_C_SOURCE=200809L -lpthread -o ccompress compress.c template.c
+          clang -Wall -Wextra -pedantic -std=$std -O2 -Wno-overlength-strings -D_POSIX_C_SOURCE=200809L -lpthread -o ccompress compress.c template.c template_single.c
 
       - name: Create self-extracting release archive
         run: |
-          ./ccompress compress.c template.c banned.h Makefile README.md LICENSE RELEASE_NOTES.md tools/decoder.c tools/mktemplate.py -o Argo.c
+          ./ccompress compress.c template.c template_single.c banned.h Makefile README.md LICENSE RELEASE_NOTES.md tools/decoder.c tools/decoder_single.c tools/decoder_core.h tools/mktemplate.py -o Argo.c
           echo "=== Release archive contents ==="
           head -5 Argo.c
 
@@ -40,7 +40,7 @@ jobs:
           mkdir -p roundtrip
           cp Argo.c roundtrip/
           (cd roundtrip && cc -o verify Argo.c && ./verify)
-          for f in compress.c template.c banned.h Makefile README.md LICENSE RELEASE_NOTES.md tools/decoder.c tools/mktemplate.py; do
+          for f in compress.c template.c template_single.c banned.h Makefile README.md LICENSE RELEASE_NOTES.md tools/decoder.c tools/decoder_single.c tools/decoder_core.h tools/mktemplate.py; do
             diff -q "$f" "roundtrip/$f"
           done
           rm -rf roundtrip
@@ -73,7 +73,7 @@ jobs:
           echo "cc -Os -ffast-math -march=native -lpthread Argo.c -o extract && ./extract" >> release-notes.md
           echo '```' >> release-notes.md
           echo "" >> release-notes.md
-          echo "Produces: compress.c, template.c, banned.h, Makefile, README.md, LICENSE, RELEASE_NOTES.md, tools/decoder.c, tools/mktemplate.py" >> release-notes.md
+          echo "Produces: compress.c, template.c, template_single.c, banned.h, Makefile, README.md, LICENSE, RELEASE_NOTES.md, tools/decoder.c, tools/decoder_single.c, tools/decoder_core.h, tools/mktemplate.py" >> release-notes.md
           gh release upload "${{ steps.tag.outputs.name }}" Argo.c --clobber \
             --repo "${{ github.repository }}" || {
             gh release create "${{ steps.tag.outputs.name }}" Argo.c \

@@ -10,7 +10,7 @@ jobs:
       - name: Build ccompress
         run: |
           std=c23; clang -std=$std -E -x c /dev/null -o /dev/null 2>/dev/null || std=c2x
-          clang -Wall -Wextra -pedantic -std=$std -O2 -D_POSIX_C_SOURCE=200809L -Wno-overlength-strings -lpthread -o ccompress compress.c template.c
+          clang -Wall -Wextra -pedantic -std=$std -O2 -D_POSIX_C_SOURCE=200809L -Wno-overlength-strings -lpthread -o ccompress compress.c template.c template_single.c
       - name: Run tests
         run: |
           make test
@@ -25,7 +25,7 @@ jobs:
       - name: Build and test
         run: |
           std=c23; clang -std=$std -E -x c /dev/null -o /dev/null 2>/dev/null || std=c2x
-          clang -Wall -Wextra -pedantic -std=$std -O2 -D_POSIX_C_SOURCE=200809L -Wno-overlength-strings -lpthread -o ccompress compress.c template.c
+          clang -Wall -Wextra -pedantic -std=$std -O2 -D_POSIX_C_SOURCE=200809L -Wno-overlength-strings -lpthread -o ccompress compress.c template.c template_single.c
           make test
           CC=clang ./test/run.sh
 
@@ -36,7 +36,7 @@ jobs:
       - name: Build and test
         run: |
           std=c23; clang -std=$std -E -x c /dev/null -o /dev/null 2>/dev/null || std=c2x
-          clang -Wall -Wextra -pedantic -std=$std -O2 -D_POSIX_C_SOURCE=200809L -Wno-overlength-strings -lpthread -o ccompress compress.c template.c
+          clang -Wall -Wextra -pedantic -std=$std -O2 -D_POSIX_C_SOURCE=200809L -Wno-overlength-strings -lpthread -o ccompress compress.c template.c template_single.c
           make test
           CC=clang ./test/run.sh
 
@@ -52,7 +52,7 @@ jobs:
             pkgman install -y cmd:gcc cmd:make
           run: |
             std=c23; cc -std=$std -E -x c /dev/null -o /dev/null 2>/dev/null || std=c2x
-            cc -Wall -Wextra -pedantic -std=$std -O2 -D_POSIX_C_SOURCE=200809L -Wno-overlength-strings -lpthread -o ccompress compress.c template.c
+            cc -Wall -Wextra -pedantic -std=$std -O2 -D_POSIX_C_SOURCE=200809L -Wno-overlength-strings -lpthread -o ccompress compress.c template.c template_single.c
             make CC=cc test
             ./test/run.sh
 
@@ -71,7 +71,7 @@ jobs:
       - name: Build and test
         run: |
           std=c23; clang -std=$std -E -x c /dev/null -o /dev/null 2>/dev/null || std=c2x
-          clang -Wall -Wextra -pedantic -std=$std -O2 -D_POSIX_C_SOURCE=200809L -Wno-overlength-strings -lpthread -o ccompress compress.c template.c
+          clang -Wall -Wextra -pedantic -std=$std -O2 -D_POSIX_C_SOURCE=200809L -Wno-overlength-strings -lpthread -o ccompress compress.c template.c template_single.c
           make test
           CC=clang ./test/run.sh
 
@@ -88,3 +88,35 @@ jobs:
         run: make CC=cl CFLAGS="/std:c17 /O2" LDFLAGS="" STD=
       - name: Run test suite (PowerShell)
         run: pwsh ./test/run.ps1
+
+  cosmopolitan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install cosmocc
+        run: |
+          wget -q https://cosmo.zip/pub/cosmocc.zip -O /tmp/cosmocc.zip
+          unzip -q /tmp/cosmocc.zip -d /tmp/cosmocc_extract
+          sudo mkdir -p /opt/cosmocc
+          sudo mv /tmp/cosmocc_extract/* /opt/cosmocc/ 2>/dev/null || sudo cp -r /tmp/cosmocc_extract/* /opt/cosmocc/
+          echo "/opt/cosmocc/bin" >> $GITHUB_PATH
+          export PATH="/opt/cosmocc/bin:$PATH"
+          cosmocc --version
+      - name: Build with cosmocc
+        run: |
+          export PATH="/opt/cosmocc/bin:$PATH"
+          make COSMOPOLITAN=1
+          ./ccompress --version
+      - name: Run tests with cosmocc
+        run: |
+          export PATH="/opt/cosmocc/bin:$PATH"
+          make COSMOPOLITAN=1 test
+          CC=cosmocc ./test/run.sh
+      - name: Test Argo.c self-extract with cosmocc
+        run: |
+          export PATH="/opt/cosmocc/bin:$PATH"
+          cosmocc -Oz Argo.c -o /tmp/argo_cosmocc
+          file /tmp/argo_cosmocc
+          mkdir -p /tmp/argo_test_out
+          (cd /tmp/argo_test_out && /tmp/argo_cosmocc)
+          ls -la /tmp/argo_test_out

@@ -1,3 +1,50 @@
+Argo v2.0.0 — 2026-12-18
+
+### Major
+
+- **Base92 string payload** — the compressed stream is now stored as a Base92
+  C string literal instead of a decimal Base85 `unsigned char` array. The
+  alphabet excludes `"`, `\`, and `?`, and packs 13 bits per two characters
+  (about 1.23 source bytes per payload byte). The decoder checks the literal
+  length before decoding.
+- **LZMA2-only decoder** — the embedded decoder only implements LZMA2 (flags
+  6 and 7, with the x86 E8/E9 filter). Legacy LZ77/LZ78/RLE/Huffman decoders
+  were removed from the template.
+- **Single-file and multi-file templates** — single-file archives embed a
+  compact decoder without pthreads; multi-file archives embed the threaded
+  extractor. `template.c` and `template_single.c` are generated from
+  `tools/decoder_core.h` plus `tools/decoder.c` / `tools/decoder_single.c`.
+- **Always LZMA2** — the encoder no longer emits legacy formats or a raw
+  stored fallback; LZMA2 stored chunks cover incompressible input. LZMA2
+  chunk headers, range coder, literal coding, distance coding, and chunk
+  resets were fixed so emitted streams decode with `xz --format=raw`.
+- `--version` reports `Argo 2.0.0`.
+
+### Portability
+
+- **Generated archives are strict C90** — the embedded decoder no longer uses
+  `//` comments, mixed declarations, C99 loop variables, or other post-C90
+  syntax. A guarded `_POSIX_C_SOURCE` keeps the pthread/mkdir prototypes
+  visible under `-std=c90` without affecting MSVC.
+- The decoder templates are minified when generated, so formatting and
+  comments in the decoder sources are not paid for by every archive.
+
+### Bug fixes
+
+- **Corrupt archives could write partial files or crash** — table, length,
+  distance, and output bounds are now checked throughout the decoder; every
+  allocation and `pthread_create` failure is handled, and extraction exits
+  nonzero instead of silently succeeding.
+- **Empty payload** — an archive containing only zero-byte files no longer
+  allocates zero bytes or emits a C23-only `D[] = {}` initializer.
+- **Filename escaping** — non-ASCII names such as `é1.txt` were emitted as
+  `\xc3\xa91.txt`, which C reads as one oversized hex escape; names are now
+  octal-escaped. `?` is escaped so C90 trigraphs cannot rewrite a filename.
+- **More than 64 input files** — ccompress now reports the limit instead of
+  silently dropping files past the 64th.
+
+---
+
 Argo v1.5.0 — 2026-08-15
 
 ### Bug fixes
