@@ -60,7 +60,8 @@ Remove-Item -Recurse -Force test/work -ErrorAction SilentlyContinue
 Write-Host "[Argo.c self-extract] " -NoNewline
 Remove-Item -Recurse -Force test/work_argo -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path test/work_argo | Out-Null
-& .\ccompress compress.c Makefile README.md -o test/work_argo/Argo.c 2>$null
+$argoFiles = @("compress.c", "template.c", "template_single.c", "banned.h", "Makefile", "README.md", "LICENSE", "RELEASE_NOTES.md", "tools/decoder.c", "tools/decoder_single.c", "tools/decoder_core.h", "tools/mktemplate.py")
+& .\ccompress @argoFiles -o test/work_argo/Argo.c 2>$null
 if ($LASTEXITCODE -ne 0) { Write-Host "FAIL (compress)"; $FAIL++; exit 1 }
 
 & $CC $CFLAGS test/work_argo/Argo.c "/Fetest/work_argo/extract" 2>$null
@@ -74,16 +75,13 @@ Push-Location test/work_argo
     Pop-Location
 
 $ok = $true
-foreach ($fn in @("compress.c", "Makefile", "README.md")) {
-    if (-not (Test-Path "test/work_argo/$fn")) { $ok = $false }
+foreach ($fn in $argoFiles) {
+    if (-not (Test-Path "test/work_argo/$fn")) { $ok = $false; break }
+    git diff --exit-code --no-index --ignore-cr-at-eol "$fn" "test/work_argo/$fn" 2>$null
+    if ($LASTEXITCODE -ne 0) { $ok = $false; break }
 }
-if ($ok) {
-    $d1 = git diff --exit-code --no-index --ignore-cr-at-eol compress.c test/work_argo/compress.c 2>$null
-    $d2 = git diff --exit-code --no-index --ignore-cr-at-eol Makefile test/work_argo/Makefile 2>$null
-    $d3 = git diff --exit-code --no-index --ignore-cr-at-eol README.md test/work_argo/README.md 2>$null
-    if ($LASTEXITCODE -eq 0) { Write-Host "OK"; $PASS++ }
-    else { Write-Host "FAIL (diff)"; $FAIL++ }
-} else { Write-Host "FAIL (extract)"; $FAIL++ }
+if ($ok) { Write-Host "OK"; $PASS++ }
+else { Write-Host "FAIL (extract/diff)"; $FAIL++ }
 Remove-Item -Recurse -Force test/work_argo -ErrorAction SilentlyContinue
 
 Write-Host "---"

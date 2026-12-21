@@ -177,12 +177,18 @@ echo "---"
 printf "[Argo.c self-extract] "
 rm -rf test/work_argo
 mkdir -p test/work_argo
-./ccompress compress.c Makefile README.md -o test/work_argo/Argo.c
+ARGO_FILES="compress.c template.c template_single.c banned.h Makefile README.md LICENSE RELEASE_NOTES.md tools/decoder.c tools/decoder_single.c tools/decoder_core.h tools/mktemplate.py"
+./ccompress $ARGO_FILES -o test/work_argo/Argo.c
 $CC -o test/work_argo/extract test/work_argo/Argo.c -lpthread
 (cd test/work_argo && ./extract > /dev/null 2>&1)
-if diff -q compress.c test/work_argo/compress.c && \
-   diff -q Makefile test/work_argo/Makefile && \
-   diff -q README.md test/work_argo/README.md; then
+argo_ok=1
+for f in $ARGO_FILES; do
+    if ! diff -q "$f" "test/work_argo/$f" >/dev/null 2>&1; then
+        argo_ok=0
+        break
+    fi
+done
+if [ $argo_ok -eq 1 ]; then
     echo "OK"
     PASS=$((PASS+1))
 else

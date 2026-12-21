@@ -115,8 +115,12 @@ jobs:
       - name: Test Argo.c self-extract with cosmocc
         run: |
           export PATH="/opt/cosmocc/bin:$PATH"
+          ./ccompress compress.c template.c template_single.c banned.h Makefile README.md LICENSE RELEASE_NOTES.md tools/decoder.c tools/decoder_single.c tools/decoder_core.h tools/mktemplate.py -o Argo.c
           cosmocc -Oz Argo.c -o /tmp/argo_cosmocc
           file /tmp/argo_cosmocc
           mkdir -p /tmp/argo_test_out
           (cd /tmp/argo_test_out && /tmp/argo_cosmocc)
-          ls -la /tmp/argo_test_out
+          for f in compress.c template.c template_single.c banned.h Makefile README.md LICENSE RELEASE_NOTES.md tools/decoder.c tools/decoder_single.c tools/decoder_core.h tools/mktemplate.py; do
+            diff -q "$f" "/tmp/argo_test_out/$f"
+          done
+          (cd /tmp/argo_test_out && make >/dev/null && ./ccompress --version)
